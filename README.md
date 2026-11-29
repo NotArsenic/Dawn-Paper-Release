@@ -1,12 +1,12 @@
 <div align="center">
 
-# DAWN: Structured Thermal-to-Visible Drone Translation with LoRA-DINOv3 and Flow Matching
+# DAWN: Regression and Flow Matching on LoRA-Tuned DINOv3 for Thermal-to-Visible Drone Imagery
 
 Chaitanya Dumbre, Rachit Udaseen, Trupti Baraskar
 
 School of Computer Science and Engineering, MIT World Peace University, Pune, India
 
-[Weights](https://huggingface.co/Arsenicc/Dawn-technical-report-release) · [Code](https://github.com/NotArsenic/Dawn-technical-report-release)
+[Weights](https://huggingface.co/Arsenicc/Dawn-Paper-Release) · [Code](https://github.com/NotArsenic/Dawn-Paper-Release)
 
 </div>
 
@@ -90,7 +90,7 @@ python scripts/prepare_dronevehicle.py all
 ## Weights
 
 ```bash
-huggingface-cli download Arsenicc/Dawn-technical-report-release dawn.pt dawn_flow.pt --local-dir checkpoints
+huggingface-cli download Arsenicc/Dawn-Paper-Release dawn.pt dawn_flow.pt --local-dir checkpoints
 ```
 
 `dawn.pt` is DAWN (seed 42) and `dawn_flow.pt` is DAWN-Flow, the checkpoints evaluated in the paper.
@@ -128,7 +128,7 @@ measures the ceiling of the representation.
 ## File structure
 
 ```
-Dawn-technical-report-release/
+Dawn-Paper-Release/
 ├── dawn/                          the Python package
 │   ├── data/                      DroneVehicle pipeline
 │   │   ├── fetch.py               download, unpack and arrange the archives
@@ -215,8 +215,9 @@ Dawn-technical-report-release/
 
 ## Acknowledgements
 
-This work started from the original [DAWN](https://github.com/NotArsenic/DAWN) code base, which keeps
-the full development history. The code in this repository is derived from it.
+This work began as a technical report on the original [DAWN](https://github.com/NotArsenic/DAWN) code
+base and has since grown into a full paper. That code base keeps its complete development history, and
+the code in this repository is derived from it.
 
 ## Use of AI tools
 
@@ -235,7 +236,7 @@ The DINOv3 backbone is not part of the weights and is distributed under the
 
 ```bibtex
 @misc{dumbre2026dawn,
-  title  = {{DAWN}: Structured Thermal-to-Visible Drone Translation with {LoRA-DINOv3} and Flow Matching},
+  title  = {{DAWN}: Regression and Flow Matching on {LoRA}-Tuned {DINOv3} for Thermal-to-Visible Drone Imagery},
   author = {Dumbre, Chaitanya and Udaseen, Rachit and Baraskar, Trupti},
   year   = {2026}
 }
