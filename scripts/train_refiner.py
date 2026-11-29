@@ -164,9 +164,7 @@ class RefinerTrainer:
                 "L_true": targets.lab[:, :1] / 100.0,
                 "mask": mask,
             },
-            crop_windows(
-                tuple(thermal.shape[-2:]), self.crop_size, batch["image_id"], generator
-            ),
+            crop_windows(tuple(thermal.shape[-2:]), self.crop_size, batch["image_id"], generator),
         )
         residual = self.refiner.residual(cropped["L_grid"], cropped["thermal"])
         refined = (cropped["L_grid"] + residual).clamp(0.0, 1.0)
@@ -311,9 +309,7 @@ def main():
     torch.manual_seed(args.seed)
     cfg = load_config(args.config, args.data_config, [args.refiner_config, *args.override])
     if "refiner" not in cfg:
-        raise ValueError(
-            f"{args.refiner_config} has no `refiner:` section"
-        )
+        raise ValueError(f"{args.refiner_config} has no `refiner:` section")
     if args.max_steps:
         cfg["refiner"]["num_train_steps"] = args.max_steps
     device = torch.device(args.device)

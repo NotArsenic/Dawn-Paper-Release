@@ -80,8 +80,8 @@ def counts_at(distance: np.ndarray, thresholds: list[int]) -> dict[int, int]:
 
 
 class HashedPair(Protocol):
-
     """Anything with an image ID and RGB and thermal hashes."""
+
     image_id: str
     rgb_hash: str
     thermal_hash: str

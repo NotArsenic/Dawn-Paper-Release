@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
 
+
 def find_inputs(paths: list[str], limit: int | None) -> list[Path]:
     """Image paths from files or directories, up to an optional limit."""
     files = set()

@@ -93,15 +93,23 @@ def score_subset(bundle, dataset, cfg, ecfg, mcfg, method, device, lpips_fn) -> 
             raw, size, str(mcfg["vehicle_region"]), int(mcfg["min_vehicle_pixels"]), device
         )
         scored = evaluate_batch(
-            out.sample_lab, lab_target, out.sample_rgb, batch["rgb"],
-            batch["mask"], vehicle_mask=veh, lpips_fn=lpips_fn,
+            out.sample_lab,
+            lab_target,
+            out.sample_rgb,
+            batch["rgb"],
+            batch["mask"],
+            vehicle_mask=veh,
+            lpips_fn=lpips_fn,
         )
         mean_scored = evaluate_batch(out.lab, lab_target, out.rgb, batch["rgb"], batch["mask"])
         for n, image_id in enumerate(batch["image_id"]):
             row = {"id": image_id, "fallback": bool(batch["fallback"][n]), "method": method}
             row |= {k: float(v[n]) for k, v in scored.items()}
-            row |= {f"mean_{k}": float(v[n]) for k, v in mean_scored.items()
-                    if k in ("psnr", "ciede2000", "colorfulness")}
+            row |= {
+                f"mean_{k}": float(v[n])
+                for k, v in mean_scored.items()
+                if k in ("psnr", "ciede2000", "colorfulness")
+            }
             if out.num_samples > 1:
                 row["l_std"] = float(out.l_std[n].mean())
                 row["ab_std"] = float(out.ab_std[n].mean())
@@ -186,7 +194,10 @@ def main() -> None:
     bundle = load_checkpoint(args.checkpoint, device, use_ema=not args.no_ema)
     logger.info(
         "checkpoint step %d, %s, correction %s, upsample %s",
-        bundle.step, bundle.input_size, bundle.layout.correction, bundle.settings.upsample,
+        bundle.step,
+        bundle.input_size,
+        bundle.layout.correction,
+        bundle.settings.upsample,
     )
 
     lpips_fn = None
@@ -231,8 +242,13 @@ def main() -> None:
             s = summarize(rows, rcfg["percentiles"])
             logger.info(
                 "%s/%s: L* PSNR %.2f dB, SSIM %.4f, CIEDE2000 %.3f, colorfulness %.1f (real %.1f)",
-                subset, method, s["psnr"]["mean"], s["ssim"]["mean"], s["ciede2000"]["mean"],
-                s["colorfulness"]["mean"], s["colorfulness_target"]["mean"],
+                subset,
+                method,
+                s["psnr"]["mean"],
+                s["ssim"]["mean"],
+                s["ciede2000"]["mean"],
+                s["colorfulness"]["mean"],
+                s["colorfulness_target"]["mean"],
             )
     logger.info("wrote %s", out_dir / "report.md")
 

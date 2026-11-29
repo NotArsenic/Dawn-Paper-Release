@@ -110,7 +110,6 @@ class DiTBlock(nn.Module):
 class VelocityTransformer(nn.Module):
     """Transformer that predicts the velocity of the token flow."""
 
-
     def __init__(
         self,
         layout: TokenLayout,

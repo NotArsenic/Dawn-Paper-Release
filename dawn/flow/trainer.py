@@ -92,7 +92,6 @@ class EMA:
                 self.shadow[name].copy_(value.to(self.shadow[name].device))
 
 
-
 def split_param_groups(
     encoder: nn.Module,
     velocity: nn.Module,
@@ -297,9 +296,7 @@ def patch_retrieval(
     similarity = F.normalize(adapted.float(), dim=-1) @ F.normalize(frozen.float(), dim=-1).mT
     best = similarity.argmax(dim=-1)
     own = torch.arange(num, device=best.device).unsqueeze(0)
-    near = (
-        ((best // gx - own // gx).abs() <= 1) & ((best % gx - own % gx).abs() <= 1)
-    ).float()
+    near = (((best // gx - own // gx).abs() <= 1) & ((best % gx - own % gx).abs() <= 1)).float()
     hit = (best == own).float()
     if weight is None:
         weight = torch.ones_like(hit)
@@ -479,7 +476,6 @@ class FlowTrainer:
         }
         mean, std = self.layout.stats_vector(self.stats)
         self.mean, self.std = mean.to(self.device), std.to(self.device)
-
 
     def trainable_parameters(self) -> dict[str, nn.Parameter]:
         """All trainable parameters, prefixed by module name."""
