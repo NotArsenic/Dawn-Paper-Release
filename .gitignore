@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+venv/
+env/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Data, weights and run outputs
+/data/
+/checkpoints/
+/outputs/
+/runs/
+/logs/
+/wandb/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# AI assistants and local tooling
+.claude/
+.cursor/
+.windsurf/
+.aider*
+.codex/
+.gemini/
+.continue/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.cursorrules
+.windsurfrules
+.github/copilot-instructions.md
+graphify-out/
+*.md
+!README.md
+
+# Secrets
+.env
+*.key

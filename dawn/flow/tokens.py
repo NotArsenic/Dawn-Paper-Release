@@ -1,0 +1,206 @@
+"""Token layout: packing, unpacking and loss weights."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+import torch
+from einops import rearrange, repeat
+
+from dawn.grid.layout import NUM_COEFFS
+
+NUM_AB = 2
+
+
+@dataclass(frozen=True)
+class TokenLayout:
+    """How the grid, a*b* map and optional L* correction map onto tokens."""
+
+    num_bins: int = 8
+    grid: tuple[int, int] = (32, 40)
+    block: int = 4
+    correction: bool = False
+
+    @classmethod
+    def from_config(cls, cfg: Mapping) -> TokenLayout:
+        """Build the layout from a config."""
+        height, width = cfg["encoder"]["input_size"]
+        patch = cfg["encoder"]["patch_size"]
+        if height % patch or width % patch:
+            raise ValueError(
+                f"encoder.input_size {(height, width)} must be a multiple of the patch size {patch}"
+            )
+        return cls(
+            num_bins=int(cfg["grid"]["num_bins"]),
+            grid=(height // patch, width // patch),
+            block=int(cfg["color"]["block"]),
+            correction=bool(cfg["brightness_correction"]["enabled"]),
+        )
+
+    @property
+    def num_tokens(self) -> int:
+        """Total number of spatial tokens."""
+        return self.grid[0] * self.grid[1]
+
+    @property
+    def color_size(self) -> tuple[int, int]:
+        """(height, width) of the a*b* map."""
+        return self.grid[0] * self.block, self.grid[1] * self.block
+
+    @property
+    def segments(self) -> dict[str, slice]:
+        """Channel slices of the brightness, colour and correction segments."""
+        bright = NUM_COEFFS * self.num_bins
+        color = NUM_AB * self.block**2
+        out = {"brightness": slice(0, bright), "color": slice(bright, bright + color)}
+        if self.correction:
+            out["correction"] = slice(bright + color, bright + color + self.block**2)
+        return out
+
+    @property
+    def dim(self) -> int:
+        """Total number of channels per token."""
+        return max(seg.stop for seg in self.segments.values())
+
+    def _part_shapes(self, batch: int) -> dict[str, tuple[int, ...]]:
+        """Shapes of the unpacked parts for a batch size."""
+        height, width = self.color_size
+        shapes = {
+            "grid": (batch, NUM_COEFFS, self.num_bins, *self.grid),
+            "ab": (batch, NUM_AB, height, width),
+        }
+        if self.correction:
+            shapes["corr"] = (batch, 1, height, width)
+        return shapes
+
+    def pack(self, parts: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        """Pack parts into tokens of shape (B, N, D)."""
+        expected = self._part_shapes(parts["grid"].shape[0] if "grid" in parts else 0)
+        if set(parts) != set(expected):
+            raise ValueError(
+                f"parts {sorted(parts)} do not match the layout's {sorted(expected)} "
+                f"(brightness_correction {'on' if self.correction else 'off'})"
+            )
+        for name, shape in expected.items():
+            if tuple(parts[name].shape) != shape:
+                raise ValueError(f"part {name!r} must be {shape}, got {tuple(parts[name].shape)}")
+        b = self.block
+        pieces = [
+            rearrange(parts["grid"], "b c k y x -> b (y x) (k c)"),
+            rearrange(parts["ab"], "b ch (y py) (x px) -> b (y x) (ch py px)", py=b, px=b),
+        ]
+        if self.correction:
+            pieces.append(
+                rearrange(parts["corr"], "b ch (y py) (x px) -> b (y x) (ch py px)", py=b, px=b)
+            )
+        return torch.cat(pieces, dim=-1)
+
+    def unpack(self, tokens: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Unpack tokens of shape (B, N, D) into parts."""
+        if tokens.ndim != 3 or tokens.shape[1:] != (self.num_tokens, self.dim):
+            raise ValueError(
+                f"tokens must be (B, {self.num_tokens}, {self.dim}) for this layout, "
+                f"got {tuple(tokens.shape)}"
+            )
+        gy, gx = self.grid
+        b, seg = self.block, self.segments
+        parts = {
+            "grid": rearrange(
+                tokens[..., seg["brightness"]],
+                "b (y x) (k c) -> b c k y x",
+                y=gy,
+                x=gx,
+                c=NUM_COEFFS,
+            ),
+            "ab": rearrange(
+                tokens[..., seg["color"]],
+                "b (y x) (ch py px) -> b ch (y py) (x px)",
+                y=gy,
+                x=gx,
+                py=b,
+                px=b,
+            ),
+        }
+        if self.correction:
+            parts["corr"] = rearrange(
+                tokens[..., seg["correction"]],
+                "b (y x) (ch py px) -> b ch (y py) (x px)",
+                y=gy,
+                x=gx,
+                py=b,
+                px=b,
+            )
+        return parts
+
+    def _segment_stat_shapes(self) -> dict[str, tuple[int, ...]]:
+        """Shapes of the per-segment statistics."""
+        shapes = {"brightness": (NUM_COEFFS, self.num_bins), "color": (NUM_AB,)}
+        if self.correction:
+            shapes["correction"] = (1,)
+        return shapes
+
+    def stats_vector(
+        self, stats: Mapping[str, Mapping[str, torch.Tensor]]
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Per-segment moments as (D,) mean and std vectors."""
+        out = {"mean": [], "std": []}
+        for name, shape in self._segment_stat_shapes().items():
+            if name not in stats:
+                raise ValueError(f"stats have no {name!r} segment (layout needs {sorted(shape)})")
+            for kind in ("mean", "std"):
+                value = stats[name][kind]
+                if tuple(value.shape) != shape:
+                    raise ValueError(f"{name} {kind} must be {shape}, got {tuple(value.shape)}")
+                if name == "brightness":
+                    out[kind].append(rearrange(value, "c k -> (k c)"))
+                else:
+                    out[kind].append(repeat(value, "ch -> (ch p)", p=self.block**2))
+        return torch.cat(out["mean"]), torch.cat(out["std"])
+
+    def weights(self, node_weights: torch.Tensor, fraction: torch.Tensor) -> torch.Tensor:
+        """Loss weights of shape (B, N, D), normalised per sample."""
+        b = self.block
+        bright = repeat(
+            rearrange(node_weights, "b k y x -> b (y x) k"), "b n k -> b n (k c)", c=NUM_COEFFS
+        )
+        pixel = rearrange(fraction, "b 1 (y py) (x px) -> b (y x) (py px)", py=b, px=b)
+        pieces = [bright, repeat(pixel, "b n p -> b n (ch p)", ch=NUM_AB)]
+        if self.correction:
+            pieces.append(pixel)
+        return torch.cat([_mean_one(p.to(torch.float32)) for p in pieces], dim=-1)
+
+    def descriptor(self) -> dict:
+        """Layout metadata stored in checkpoints."""
+        return {
+            "num_bins": self.num_bins,
+            "grid": list(self.grid),
+            "block": self.block,
+            "correction": self.correction,
+            "dim": self.dim,
+        }
+
+    @classmethod
+    def from_descriptor(cls, descriptor: Mapping) -> TokenLayout:
+        """Build the layout from a stored descriptor."""
+        return cls(
+            num_bins=int(descriptor["num_bins"]),
+            grid=(int(descriptor["grid"][0]), int(descriptor["grid"][1])),
+            block=int(descriptor["block"]),
+            correction=bool(descriptor["correction"]),
+        )
+
+    def check(self, descriptor: Mapping) -> None:
+        """Raise if a stored descriptor does not match this layout."""
+        if self.descriptor() != dict(descriptor):
+            raise ValueError(
+                f"token layout mismatch: this run has {self.descriptor()}, the checkpoint was "
+                f"trained with {dict(descriptor)} (different resolution, bins, block or "
+                "brightness_correction)"
+            )
+
+
+def _mean_one(weights: torch.Tensor) -> torch.Tensor:
+    """Normalise weights to mean one per sample."""
+    mean = weights.mean(dim=(1, 2), keepdim=True)
+    return torch.where(mean > 0, weights / mean.clamp(min=torch.finfo(weights.dtype).tiny), 0.0)
