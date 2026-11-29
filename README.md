@@ -126,18 +126,98 @@ A run takes about 17 GB of GPU memory. Each ablation of DAWN in the report adds 
 `configs/` (`abl_*.yaml`, `correction.yaml`) after `abl_regression.yaml`. `scripts/check_oracle.py`
 measures the ceiling of the representation.
 
-## Repository
+## File structure
 
-| path | contents |
-|---|---|
-| `dawn/` | data pipeline, bilateral grid, models, training, sampling and metrics |
-| `configs/` | base configuration (`flow.yaml`, `data.yaml`, `eval.yaml`) and overlays |
-| `scripts/` | data preparation, training, evaluation, inference and benchmarks |
-| `results/` | training logs and evaluation outputs of the report |
+```
+Dawn-technical-report-release/
+├── dawn/                          the Python package
+│   ├── data/                      DroneVehicle pipeline
+│   │   ├── fetch.py               download, unpack and arrange the archives
+│   │   ├── dronevehicle.py        dataset layout, readers, border checks, annotations
+│   │   ├── day_filter.py          luminance statistics and the day filter
+│   │   ├── align.py               thermal-to-RGB registration from boxes, edge checks, fallback
+│   │   ├── dedup.py               near-duplicates across splits (perceptual hashes)
+│   │   ├── pairs.py               aligned pairs, manifests and the training dataset
+│   │   ├── color.py               sRGB, linear RGB and CIELAB conversions
+│   │   ├── resample.py            area-averaging downsampling
+│   │   ├── seeding.py             per-image seeds
+│   │   ├── audit.py, report.py    audit sheets and the data report
+│   │   └── sheets.py              contact sheets and a process pool
+│   ├── grid/                      bilateral grid
+│   │   ├── fit.py                 weighted least-squares grid fit
+│   │   ├── slice.py               trilinear slicing and the affine render
+│   │   ├── guidance.py            thermal guidance map
+│   │   ├── upsample.py            bilinear and bilateral guided upsampling
+│   │   ├── normalize.py           token standardisation
+│   │   └── layout.py              coefficient channels
+│   ├── models/
+│   │   ├── encoder.py             DINOv3 ViT-S+/16 with LoRA
+│   │   ├── cnn_encoder.py         small CNN encoder (ablation)
+│   │   ├── velocity.py            transformer with adaLN-Zero and the gated attention bias
+│   │   ├── color_head.py          per-patch colour classifier
+│   │   ├── refiner.py             local L* refiner
+│   │   └── denoiser.py            bounded residual denoiser
+│   ├── flow/
+│   │   ├── tokens.py              token layout
+│   │   ├── targets.py             training targets and token statistics
+│   │   ├── loss.py                velocity, render, alignment and colour losses
+│   │   ├── trainer.py             training loop, validation and checkpoints
+│   │   ├── sampler.py             Euler and midpoint samplers
+│   │   ├── render.py              tokens to Lab and RGB
+│   │   ├── inference.py           checkpoint loading
+│   │   ├── oracle.py              oracle fits of the grid and chroma map
+│   │   ├── color_bins.py          a*b* bins and histograms
+│   │   └── loaders.py             data loaders and config merging
+│   ├── eval/
+│   │   ├── metrics.py             PSNR, SSIM, LPIPS, CIEDE2000, colourfulness
+│   │   ├── calibration.py         calibration of the spread against the error
+│   │   └── visualize.py           comparison grids
+│   ├── uncertainty/spread.py      spread of the samples
+│   ├── pipeline.py                experiment campaign
+│   ├── runlog.py                  W&B, JSONL and CSV logging
+│   └── progress.py                progress reporting
+├── configs/
+│   ├── flow.yaml                  model and training (base)
+│   ├── data.yaml                  data pipeline
+│   ├── eval.yaml                  evaluation
+│   ├── gpu_5090.yaml              training overlay used in the report
+│   ├── abl_regression.yaml        DAWN (direct regressor)
+│   ├── abl_*.yaml, correction.yaml    ablations, one overlay each
+│   ├── overfit_gpu.yaml           100-pair overfitting run
+│   ├── refiner.yaml               stage 2 refiner
+│   ├── experiments.yaml           campaign for scripts/run_pipeline.py
+│   ├── gpu_probe.yaml, fast.yaml  short probes
+│   └── debug.yaml, mps.yaml       small CPU and Apple GPU runs
+├── scripts/
+│   ├── fetch_dronevehicle.py      download the dataset
+│   ├── prepare_dronevehicle.py    statistics, day filter, alignment, deduplication, export
+│   ├── audit_alignment.py         alignment audit sheets
+│   ├── train_flow.py              train DAWN or DAWN-Flow
+│   ├── train_refiner.py           train the refiner
+│   ├── evaluate.py                test metrics of a checkpoint
+│   ├── infer.py                   RGB output and uncertainty maps for thermal frames
+│   ├── check_oracle.py            oracle ceiling of the representation
+│   ├── benchmark_latency.py       GMACs and latency per component
+│   ├── plot_runs.py               training curves and test plots
+│   ├── run_pipeline.py            run the campaign
+│   └── smoke_dino.py              encoder smoke test
+├── results/                       training logs and evaluation outputs of the report
+│   ├── dawn/                      DAWN, seed 42
+│   ├── baseline/                  the released DAWN-Flow run
+│   ├── evaluation/                per-pair test metrics of DAWN-Flow
+│   ├── overfit/                   100-pair overfitting run
+│   ├── refiner/, oracle/          refiner and oracle
+│   └── gpu_probe/                 memory and speed probe
+├── assets/                        figures of this page
+├── pyproject.toml
+├── requirements.in
+└── LICENSE
+```
 
-`results/dawn/` holds DAWN (seed 42), `results/baseline/` the released DAWN-Flow run, `results/overfit/`
-the 100-pair overfitting run, and `results/refiner/`, `results/oracle/` and `results/evaluation/` the
-refiner, the oracle and the per-pair test metrics of DAWN-Flow.
+## Acknowledgements
+
+This work started from the original [DAWN](https://github.com/NotArsenic/DAWN) code base, which keeps
+the full development history. The code in this repository is derived from it.
 
 ## License
 
