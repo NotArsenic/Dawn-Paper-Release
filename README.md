@@ -1,8 +1,6 @@
 <div align="center">
 
-# DAWN: Thermal-to-Visible Translation of Drone Imagery via Bilateral Grids
-
-**Technical Report**
+# DAWN: Structured Thermal-to-Visible Drone Translation with LoRA-DINOv3 and Flow Matching
 
 Chaitanya Dumbre, Rachit Udaseen, Trupti Baraskar
 
@@ -14,10 +12,10 @@ School of Computer Science and Engineering, MIT World Peace University, Pune, In
 
 ![DAWN on four test frames](assets/teaser.jpg)
 
-*From left to right: thermal input, DAWN, one of eight samples of DAWN-Flow, the spread of these samples
-in chroma (σ<sub>ab</sub>, brighter is larger) and the photograph. The bottom row is fallback-aligned.
-Where the colour is ambiguous, as on the roofs, the spread is large and the two models can choose
-different colours. Images from DroneVehicle.*
+*From left to right: thermal input, DAWN, one of eight samples of DAWN-Flow, the photograph and the
+spread of the eight DAWN-Flow samples in chroma (σ<sub>ab</sub>, brighter is larger). The bottom row is
+fallback-aligned. Where the colour is ambiguous, as on the roofs, the spread is large and the two models
+can choose different colours. Images from DroneVehicle.*
 
 ## Abstract
 
@@ -95,7 +93,7 @@ python scripts/prepare_dronevehicle.py all
 huggingface-cli download Arsenicc/Dawn-technical-report-release dawn.pt dawn_flow.pt --local-dir checkpoints
 ```
 
-`dawn.pt` is DAWN (seed 42) and `dawn_flow.pt` is DAWN-Flow, the checkpoints evaluated in the report.
+`dawn.pt` is DAWN (seed 42) and `dawn_flow.pt` is DAWN-Flow, the checkpoints evaluated in the paper.
 The other seeds, the ablations and the pix2pix baseline are in `seeds/`, `ablations/` and `baselines/`
 (2.4 GB in all, listed with their scores on the model page). None includes the DINOv3 backbone.
 
@@ -123,7 +121,7 @@ python scripts/train_flow.py --config configs/flow.yaml --override configs/gpu_5
     --device cuda --seed 42 --out-dir runs/dawn_flow
 ```
 
-A run takes about 17 GB of GPU memory. Each ablation of DAWN in the report adds one overlay from
+A run takes about 17 GB of GPU memory. Each ablation of DAWN in the paper adds one overlay from
 `configs/` (`abl_*.yaml`, `correction.yaml`) after `abl_regression.yaml`. `scripts/check_oracle.py`
 measures the ceiling of the representation.
 
@@ -181,7 +179,7 @@ Dawn-technical-report-release/
 │   ├── flow.yaml                  model and training (base)
 │   ├── data.yaml                  data pipeline
 │   ├── eval.yaml                  evaluation
-│   ├── gpu_5090.yaml              training overlay used in the report
+│   ├── gpu_5090.yaml              training overlay used in the paper
 │   ├── abl_regression.yaml        DAWN (direct regressor)
 │   ├── abl_*.yaml, correction.yaml    ablations, one overlay each
 │   ├── overfit_gpu.yaml           100-pair overfitting run
@@ -202,7 +200,7 @@ Dawn-technical-report-release/
 │   ├── plot_runs.py               training curves and test plots
 │   ├── run_pipeline.py            run the campaign
 │   └── smoke_dino.py              encoder smoke test
-├── results/                       training logs and evaluation outputs of the report
+├── results/                       training logs and evaluation outputs of the paper
 │   ├── dawn/                      DAWN, seed 42
 │   ├── baseline/                  the released DAWN-Flow run
 │   ├── evaluation/                per-pair test metrics of DAWN-Flow
@@ -220,6 +218,12 @@ Dawn-technical-report-release/
 This work started from the original [DAWN](https://github.com/NotArsenic/DAWN) code base, which keeps
 the full development history. The code in this repository is derived from it.
 
+## Use of AI tools
+
+AI tools were used as a collaborative coding assistant, for debugging and for copy editing. The idea,
+the conceptualisation of the method, the design of the experiments, the analysis and the conclusions
+are the authors' own.
+
 ## License
 
 The code and weights are released under the Apache 2.0 license (see [LICENSE](LICENSE)). DroneVehicle
@@ -230,11 +234,9 @@ The DINOv3 backbone is not part of the weights and is distributed under the
 ## Citation
 
 ```bibtex
-@techreport{dumbre2026dawn,
-  title       = {{DAWN}: Thermal-to-Visible Translation of Drone Imagery via Bilateral Grids},
-  author      = {Dumbre, Chaitanya and Udaseen, Rachit and Baraskar, Trupti},
-  institution = {MIT World Peace University},
-  type        = {Technical Report},
-  year        = {2026}
+@misc{dumbre2026dawn,
+  title  = {{DAWN}: Structured Thermal-to-Visible Drone Translation with {LoRA-DINOv3} and Flow Matching},
+  author = {Dumbre, Chaitanya and Udaseen, Rachit and Baraskar, Trupti},
+  year   = {2026}
 }
 ```
