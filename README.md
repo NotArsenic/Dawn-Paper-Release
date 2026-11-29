@@ -96,7 +96,8 @@ huggingface-cli download Arsenicc/Dawn-technical-report-release dawn.pt dawn_flo
 ```
 
 `dawn.pt` is DAWN (seed 42) and `dawn_flow.pt` is DAWN-Flow, the checkpoints evaluated in the report.
-Neither includes the DINOv3 backbone.
+The other seeds, the ablations and the pix2pix baseline are in `seeds/`, `ablations/` and `baselines/`
+(2.4 GB in all, listed with their scores on the model page). None includes the DINOv3 backbone.
 
 ## Evaluation and inference
 
