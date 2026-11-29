@@ -1,0 +1,5 @@
+optim:
+  ema_warmup: false
+
+flow:
+  warmup_ramp_steps: 0

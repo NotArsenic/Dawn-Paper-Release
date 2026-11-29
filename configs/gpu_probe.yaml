@@ -1,0 +1,9 @@
+flow:
+  warmup_steps: 10
+
+logging:
+  wandb_mode: disabled
+  log_every: 5
+  save_every: 1000000
+  val_every: 1000000
+  num_val_samples: 8

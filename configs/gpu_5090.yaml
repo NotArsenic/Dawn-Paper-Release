@@ -1,0 +1,6 @@
+flow:
+  timesteps_per_image: 8
+  render_subset: 64
+
+loader:
+  num_workers: 8

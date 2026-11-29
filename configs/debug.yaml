@@ -1,0 +1,37 @@
+dronevehicle:
+  max_pairs: 16
+
+encoder:
+  input_size: [256, 320]
+  pretrained: false
+  grad_checkpointing: false
+
+flow:
+  num_train_steps: 40
+  timesteps_per_image: 2
+  warmup_steps: 10
+  render_size: [128, 160]
+
+color:
+  bgu:
+    grid: [8, 10]
+
+grid:
+  stats_num_samples: 16
+
+optim:
+  batch_size: 2
+  precision: fp32
+  lr_warmup_steps: 5
+
+loader:
+  num_workers: 0
+  pin_memory: false
+  val_batch_size: 2
+
+logging:
+  wandb_mode: disabled
+  log_every: 1
+  save_every: 20
+  val_every: 20
+  num_val_samples: 4

@@ -1,0 +1,12 @@
+encoder:
+  backend: cnn
+  lora_lr: 2.0e-4
+velocity:
+  use_dino_attn: false
+flow:
+  align_weight: 0.0
+  color_weight: 0.0
+  warmup_steps: 0
+  warmup_ramp_steps: 0
+logging:
+  val_retrieval: false

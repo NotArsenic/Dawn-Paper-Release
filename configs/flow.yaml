@@ -1,0 +1,117 @@
+pairs:
+  fallback_pixel_mask: vehicles
+  box_pixel_mask: moving
+  fallback_render_weight: 0.5
+  eval_subset: box_aligned
+  report_fallback_separately: true
+
+grid:
+  num_bins: 8
+  ridge_alpha: 1.0e-3
+  refine_steps: 1
+  stats_cache: data/token_stats.pt
+  stats_num_samples: 2000
+
+color:
+  block: 4
+  bin_step: 10
+  soft_k: 5
+  soft_sigma: 5.0
+  min_patch_fraction: 0.5
+  edge_quantile: 0.9
+  upsample: bilinear
+  bgu:
+    bins: 8
+    grid: [64, 80]
+    ridge_alpha: 1.0e-1
+    refine_steps: 2
+
+brightness_correction:
+  enabled: false
+
+encoder:
+  backend: timm
+  model_ids:
+    timm: vit_small_plus_patch16_dinov3.lvd1689m
+    transformers: facebook/dinov3-vits16plus-pretrain-lvd1689m
+  patch_size: 16
+  input_size: [512, 640]
+  num_register_tokens: 4
+  pretrained: true
+  grad_checkpointing: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  lora_lr: 1.0e-4
+  lora_targets:
+    timm: '.*blocks\.\d+\.attn\.(qkv|proj)'
+    transformers: [q_proj, k_proj, v_proj, o_proj]
+
+velocity:
+  hidden_dim: 256
+  num_heads: 4
+  num_blocks: 6
+  mlp_ratio: 4
+  dropout: 0.0
+  dino_attn_gate_init: 0.0
+  detach_dino_attn: true
+  use_dino_attn: true
+
+flow:
+  num_train_steps: 20000
+  num_inference_steps: 2
+  regression: false
+  timesteps_per_image: 4
+  render_size: [256, 320]
+  velocity_weight: 1.0
+  render_weight: 0.1
+  align_weight: 0.5
+  color_weight: 0.2
+  bin_count_weighting: true
+  segment_balance: per_value
+  warmup_steps: 3000
+  warmup_ramp_steps: 500
+  render_subset: null
+
+optim:
+  optimizer: adamw
+  lr: 2.0e-4
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  batch_size: 16
+  grad_clip: 1.0
+  precision: bf16
+  ema_decay: 0.999
+  ema_warmup: true
+  lr_warmup_steps: 1000
+  schedule: cosine
+  cosine:
+    min_factor: 0.0
+  one_cycle:
+    pct_start: 0.2
+    div_factor: 25.0
+    final_div_factor: 1.0e4
+    cycle_momentum: true
+    max_beta1: 0.95
+    min_beta1: 0.85
+
+loader:
+  num_workers: 4
+  pin_memory: true
+  val_batch_size: 4
+
+logging:
+  wandb_project: dawn
+  wandb_entity: null
+  wandb_mode: online
+  log_every: 100
+  log_attn_gates: true
+  watch_scope: velocity
+  watch_freq: 500
+  save_every: 5000
+  val_every: 500
+  num_val_samples: 64
+  val_loss_batches: 8
+  val_retrieval: true
+  select_metric: ciede2000
+  metrics_csv: true

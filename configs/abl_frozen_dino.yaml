@@ -1,0 +1,5 @@
+encoder:
+  lora_lr: 0.0
+flow:
+  align_weight: 0.0
+  color_weight: 0.0

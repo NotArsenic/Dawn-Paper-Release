@@ -1,0 +1,90 @@
+common_overrides: [configs/gpu_5090.yaml]
+
+device: cuda
+
+root: runs
+
+gates:
+  - name: smoke_dino
+    hours: 0.05
+    tests: DINOv3 weights load, LoRA targets match, shapes and memory are sane.
+    command: [scripts/smoke_dino.py, --backend, timm, --batch-size, "16"]
+
+  - name: oracle
+    hours: 0.2
+    tests: Oracle ceiling of the grid on validation pairs (needs about 24 dB).
+    command: [scripts/check_oracle.py, --device, cuda]
+    check:
+      kind: oracle_psnr
+      metric: psnr_grid_r1
+      rows: outputs/oracle/rows_val.jsonl
+      min: 24.0
+      on_fail: The grid alone is below 24 dB; enable the L* correction (configs/correction.yaml).
+  - name: gpu_probe
+    hours: 0.1
+    tests: Peak memory and seconds per step over 50 steps, used to rescale the hour estimates.
+    command:
+      [scripts/train_flow.py, --override, configs/gpu_probe.yaml, --max-steps, "50"]
+    measures_sec_per_step: true
+
+  - name: overfit
+    hours: 0.5
+    tests: Overfit 100 pairs at full resolution; the render must approach its oracle.
+    command: [scripts/train_flow.py, --override, configs/overfit_gpu.yaml, --overfit, "100"]
+    check:
+      kind: val_metric
+      metric: psnr_L/euler
+      relative_to: psnr_L/oracle
+      min_fraction: 0.85
+      on_fail: The overfitting run did not approach its oracle; check the losses and render sheets.
+runs:
+  - name: baseline
+    hours: 8
+    tests: The reference configuration, without ablations.
+    overrides: []
+
+ablations:
+  - name: correction
+    hours: 8
+    ablates: brightness_correction.enabled
+    tests: Generated L* correction at the colour-map size (changes the token layout).
+    overrides: [configs/correction.yaml]
+
+  - name: one_cycle
+    hours: 8
+    ablates: optim.schedule
+    tests: One-cycle schedule instead of warm-up then cosine.
+    overrides: [configs/abl_one_cycle.yaml]
+
+  - name: segment_equal
+    hours: 8
+    ablates: flow.segment_balance
+    tests: Weigh brightness and colour equally in L_flow instead of per value.
+    overrides: [configs/abl_segment_equal.yaml]
+
+  - name: bgu
+    hours: 8
+    ablates: color.upsample
+    tests: Bilateral guided upsampling of the generated a*b* map.
+    overrides: [configs/abl_bgu.yaml]
+
+  - name: plain_schedule
+    hours: 8
+    ablates: optim.ema_warmup + flow.warmup_ramp_steps
+    tests: No EMA warm-up and no conditioning ramp.
+    overrides: [configs/abl_plain_schedule.yaml]
+
+refiner:
+  name: refiner
+  hours: 1
+  tests: Local L* refiner; kept only if psnr_L/improvement is positive.
+  check:
+    kind: val_metric
+    metric: psnr_L/improvement
+    min: 0.0
+    blocking: false
+    on_fail: The refiner did not improve L* PSNR; run inference without --refiner.
+evaluation:
+  select_by: ciede2000
+  split: test_pairs
+  hours: 0.3

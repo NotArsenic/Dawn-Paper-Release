@@ -1,0 +1,33 @@
+encoder:
+  input_size: [256, 320]
+  pretrained: true
+  grad_checkpointing: false
+
+flow:
+  render_size: [128, 160]
+  num_train_steps: 1500
+  warmup_steps: 200
+
+color:
+  bgu:
+    grid: [8, 10]
+
+grid:
+  stats_num_samples: 300
+
+optim:
+  batch_size: 8
+  precision: fp32
+  lr_warmup_steps: 100
+
+loader:
+  num_workers: 2
+  pin_memory: false
+  val_batch_size: 4
+
+logging:
+  wandb_mode: disabled
+  log_every: 25
+  save_every: 500
+  val_every: 250
+  num_val_samples: 16

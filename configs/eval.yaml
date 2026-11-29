@@ -1,0 +1,27 @@
+eval:
+  split: test_pairs
+  batch_size: 4
+  workers: 4
+  output_dir: outputs/eval
+
+  nfe: 2
+  methods: [euler, midpoint]
+
+  num_samples: 8
+
+  seed_from_image_id: true
+
+  report_subsets: true
+  headline_subset: box_aligned
+
+metrics:
+  lpips: true
+  lpips_net: alex
+
+  vehicle_region: mask
+  min_vehicle_pixels: 64
+
+report:
+  percentiles: [10, 50, 90]
+  save_csv: true
+  num_examples: 24

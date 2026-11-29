@@ -1,0 +1,3 @@
+flow:
+  regression: true
+  timesteps_per_image: 1
